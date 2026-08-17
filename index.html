@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apartment & PG Complaint Management</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px; }
+    header { text-align: center; margin-bottom: 25px; }
+    header h1 { font-size: 2rem; color: #0f172a; margin-bottom: 5px; }
+    header p { color: #64748b; }
+
+    .container { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
+    @media(max-width: 900px) { .container { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card h2 { font-size: 1.25rem; margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.9rem;
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    .btn {
+      width: 100%; background: var(--primary); color: white; border: none; padding: 10px;
+      border-radius: 5px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: #1d4ed8; }
+    .btn-secondary { background: #64748b; margin-top: 5px; }
+    .btn-danger { background: #ef4444; }
+
+    .filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+    @media(max-width: 600px) { .filters { grid-template-columns: 1fr; } }
+
+    .complaint-card {
+      border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px;
+      background: #fff; transition: box-shadow 0.2s;
+    }
+    .complaint-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .complaint-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .complaint-title { font-weight: bold; font-size: 1rem; }
+
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+    .status-Pending { background: #fef3c7; color: #92400e; }
+    .status-In-Progress { background: #dbeafe; color: #1e40af; }
+    .status-Resolved { background: #dcfce7; color: #166534; }
+    .status-Cancelled { background: #f3f4f6; color: #374151; }
+
+    .meta { font-size: 0.8rem; color: #64748b; margin-bottom: 8px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; }
+    .actions select, .actions button { font-size: 0.8rem; padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border); }
+    
+    #alertBox { padding: 10px; border-radius: 5px; margin-bottom: 12px; display: none; font-size: 0.9rem; }
+    .alert-success { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .alert-error { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🏢 Apartment / PG Complaint Portal</h1>
+    <p>Report maintenance & amenity issues and track resolution status</p>
+  </header>
+
+  <div class="container">
+    <!-- Complaint Form Card -->
+    <section class="card">
+      <h2 id="formTitle">Submit a Complaint</h2>
+      <div id="alertBox"></div>
+      <form id="complaintForm">
+        <input type="hidden" id="complaintId" />
+
+        <div class="form-group">
+          <label for="residentName">Resident Name *</label>
+          <input type="text" id="residentName" placeholder="e.g. Rahul Sharma" required />
+        </div>
+
+        <div class="form-group">
+          <label for="roomNumber">Flat / Room Number *</label>
+          <input type="text" id="roomNumber" placeholder="e.g. A-302 or PG-10" required />
+        </div>
+
+        <div class="form-group">
+          <label for="contactInfo">Contact Information *</label>
+          <input type="text" id="contactInfo" placeholder="e.g. 9876543210" required />
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category *</label>
+          <select id="category" required>
+            <option value="">Select Category</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Plumbing">Plumbing</option>
+            <option value="Water Supply">Water Supply</option>
+            <option value="Internet">Internet</option>
+            <option value="Housekeeping">Housekeeping</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="priority">Priority / Severity</label>
+          <select id="priority">
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+            <option value="Emergency">Emergency</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Issue Description *</label>
+          <textarea id="description" placeholder="Describe the issue in detail..." required></textarea>
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn">Submit Complaint</button>
+        <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display:none;">Cancel Edit</button>
+      </form>
+    </section>
+
+    <!-- Complaints Listing & Filters -->
+    <section class="card">
+      <h2>Track Submitted Complaints</h2>
+
+      <div class="filters">
+        <input type="text" id="searchInput" placeholder="Search by name, room..." />
+        <select id="filterCategory">
+          <option value="">All Categories</option>
+          <option value="Electricity">Electricity</option>
+          <option value="Plumbing">Plumbing</option>
+          <option value="Water Supply">Water Supply</option>
+          <option value="Internet">Internet</option>
+          <option value="Housekeeping">Housekeeping</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Other">Other</option>
+        </select>
+        <select id="filterStatus">
+          <option value="">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <div id="complaintList">
+        <p style="text-align: center; color: #64748b;">Loading complaints...</p>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
